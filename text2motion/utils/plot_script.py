@@ -23,6 +23,39 @@ def list_cut_average(ll, intervals):
     return ll_new
 
 
+def _save_mp4_with_cv2(fig, update_fn, frame_number, save_path, fps):
+    """Render matplotlib frames directly to an MP4 file via OpenCV."""
+    try:
+        import cv2
+    except ImportError as exc:
+        raise RuntimeError(
+            "Cannot save '.mp4' animation because both the ffmpeg system binary "
+            "and OpenCV (cv2) are unavailable. Install the ffmpeg executable on "
+            "PATH, install opencv-python, or save as '.gif'."
+        ) from exc
+
+    writer = None
+    try:
+        for index in range(frame_number):
+            update_fn(index)
+            fig.canvas.draw()
+            rgba = np.asarray(fig.canvas.buffer_rgba(), dtype=np.uint8)
+            frame_bgr = cv2.cvtColor(rgba[..., :3], cv2.COLOR_RGB2BGR)
+            if writer is None:
+                height, width = frame_bgr.shape[:2]
+                fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+                writer = cv2.VideoWriter(str(save_path), fourcc, float(fps), (width, height))
+                if not writer.isOpened():
+                    raise RuntimeError(
+                        f"OpenCV VideoWriter failed to open '{save_path}'. "
+                        "Install the ffmpeg system binary or save as '.gif'."
+                    )
+            writer.write(frame_bgr)
+    finally:
+        if writer is not None:
+            writer.release()
+
+
 def plot_3d_motion(save_path, kinematic_tree, joints, title, figsize=(10, 10), fps=120, radius=4):
     matplotlib.use('Agg')
 
@@ -108,8 +141,16 @@ def plot_3d_motion(save_path, kinematic_tree, joints, title, figsize=(10, 10), f
         ax.set_yticklabels([])
         ax.set_zticklabels([])
 
-    ani = FuncAnimation(fig, update, frames=frame_number, interval=1000 / fps, repeat=False)
-
-    # writer = FFMpegFileWriter(fps=fps)
-    ani.save(save_path, fps=fps)
-    plt.close()
+    try:
+        if (
+            str(save_path).lower().endswith('.mp4')
+            and not matplotlib.animation.writers.is_available('ffmpeg')
+        ):
+            _save_mp4_with_cv2(fig, update, frame_number, save_path, fps)
+        else:
+            ani = FuncAnimation(
+                fig, update, frames=frame_number, interval=1000 / fps, repeat=False
+            )
+            ani.save(save_path, fps=fps)
+    finally:
+        plt.close()

@@ -103,7 +103,7 @@ Here are some visualization examples. The motion lengths are shown in the title 
 </tr>
 </table>
 
-**Note:** You may install `matplotlib==3.3.1` to support visualization here.
+**Note:** You may install `matplotlib==3.3.1` to support visualization here. Saving `.mp4` animations uses the `ffmpeg` system binary when installed on `PATH` and falls back to `opencv-python` when only Python packages such as `ffmpeg-python` are installed.
 
 ## Acknowledgement
 
