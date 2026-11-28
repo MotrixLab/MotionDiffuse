@@ -15,7 +15,7 @@
 - PyTorch 1.6.0, 1.7.0, 1.7.1, 1.8.0, 1.8.1, 1.9.0 or 1.9.1.
 - CUDA 9.2+
 - GCC 5+
-- [MMCV](https://github.com/open-mmlab/mmcv) (Please install mmcv-full>=1.3.17,<1.6.0 for GPU)
+- [MMCV](https://github.com/open-mmlab/mmcv) (Optional for SLURM multi-GPU training; install `mmcv-full>=1.3.17,<1.6.0` for GPU)
 
 ## Prepare environment
 
@@ -38,7 +38,7 @@ conda install pytorch=1.7.1 torchvision cudatoolkit=10.1 -c pytorch
 
 **Important:** Make sure that your compilation CUDA version and runtime CUDA version match.
 
-c. Build mmcv-full
+c. Build mmcv-full (optional; single-GPU training, DataParallel training, evaluation, and visualization run without MMCV)
 
 - mmcv-full
 
@@ -46,7 +46,7 @@ We recommend you to install the pre-build package as below.
 
 For CPU:
 ```shell
-pip install mmcv-full -f https://download.openmmlab.com/mmcv/dist/cpu/{torch_version}/index.html
+pip install "mmcv-full>=1.3.17,<=1.5.3" -f https://download.openmmlab.com/mmcv/dist/cpu/{torch_version}/index.html
 ```
 Please replace `{torch_version}` in the url to your desired one.
 

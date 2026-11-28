@@ -9,8 +9,7 @@ from models import MotionTransformer
 from trainers import DDPMTrainer
 from datasets import Text2MotionDataset
 
-from mmcv.runner import get_dist_info, init_dist
-from mmcv.parallel import MMDistributedDataParallel, MMDataParallel
+from utils.dist_utils import get_dist_info
 import torch
 import torch.distributed as dist
 
@@ -76,14 +75,27 @@ if __name__ == '__main__':
 
     encoder = build_models(opt, dim_pose)
     if world_size > 1:
-        encoder = MMDistributedDataParallel(
-            encoder.cuda(),
-            device_ids=[torch.cuda.current_device()],
-            broadcast_buffers=False,
-            find_unused_parameters=True)
+        try:
+            from mmcv.parallel import MMDistributedDataParallel
+            encoder = MMDistributedDataParallel(
+                encoder.cuda(),
+                device_ids=[torch.cuda.current_device()],
+                broadcast_buffers=False,
+                find_unused_parameters=True)
+        except ImportError:
+            encoder = torch.nn.parallel.DistributedDataParallel(
+                encoder.cuda(),
+                device_ids=[torch.cuda.current_device()],
+                broadcast_buffers=False,
+                find_unused_parameters=True)
     elif opt.data_parallel:
-        encoder = MMDataParallel(
-            encoder.cuda(opt.gpu_id[0]), device_ids=opt.gpu_id)
+        try:
+            from mmcv.parallel import MMDataParallel
+            encoder = MMDataParallel(
+                encoder.cuda(opt.gpu_id[0]), device_ids=opt.gpu_id)
+        except ImportError:
+            encoder = torch.nn.DataParallel(
+                encoder.cuda(opt.gpu_id[0]), device_ids=opt.gpu_id)
     else:
         encoder = encoder.cuda()
 
