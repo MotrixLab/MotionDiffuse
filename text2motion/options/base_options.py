@@ -1,8 +1,8 @@
 import argparse
 import os
 import torch
-from mmcv.runner import init_dist, get_dist_info
 import torch.distributed as dist
+from utils.dist_utils import get_dist_info, init_dist_slurm
 
 
 class BaseOptions():
@@ -59,7 +59,7 @@ class BaseOptions():
 
         args = vars(self.opt)
         if args["distributed"]:
-            init_dist('slurm')
+            init_dist_slurm()
         rank, world_size = get_dist_info()
         if args["distributed"]:
             self.opt.gpu_id = range(world_size)
